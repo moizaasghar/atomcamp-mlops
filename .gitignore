@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+model/
+notebooks/*.joblib
+.env
+.sdlc/
