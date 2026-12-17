@@ -1,0 +1,42 @@
+"""The sentiment API: serves the model version named in release.yaml, straight from the Hugging Face Hub.
+
+Run it on your own computer (from the app folder):
+    uvicorn main:app --reload
+Then open http://127.0.0.1:8000/docs
+"""
+
+import io
+from pathlib import Path
+from urllib.request import urlopen
+
+import joblib
+import yaml
+from fastapi import FastAPI
+
+# Which model is in production
+with open(Path(__file__).parent / "release.yaml") as f:
+    release = yaml.safe_load(f)
+
+# Download that version of the model once, when the server starts
+url = f"https://huggingface.co/{release['model_repo']}/resolve/{release['model_version']}/model.joblib"
+model = joblib.load(io.BytesIO(urlopen(url).read()))
+
+app = FastAPI(title="Movie review sentiment")
+
+
+@app.get("/")
+def home():
+    """Which model version is in production."""
+    return {"model": release["model_repo"], "version": release["model_version"]}
+
+
+@app.get("/predict")
+def predict(review: str):
+    """Is this movie review positive or negative?"""
+    positive = float(model.predict_proba([review])[0][1])  # the model's probability that the review is positive
+    return {
+        "review": review,
+        "sentiment": "positive" if positive >= 0.5 else "negative",
+        "confidence": round(max(positive, 1 - positive), 3),
+        "model_version": release["model_version"],
+    }

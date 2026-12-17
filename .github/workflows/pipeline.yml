@@ -1,0 +1,36 @@
+# The pipeline: when the training settings or code change on main, GitHub trains the model, checks it,
+# and publishes it to the Hugging Face Hub only if it passes the quality gate.
+name: Train, check and publish
+
+on:
+  push:
+    branches: [main]
+    paths: [params.yaml, train.py, sweep.py]
+  workflow_dispatch: # adds a "Run workflow" button in the Actions tab
+
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }} # your Hugging Face write token, saved in the repo's settings
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v7
+
+      - name: Install Python 3.12
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the exact package versions
+        run: pip install -r requirements.txt
+
+      - name: Train (try each C, keep the best)
+        run: python sweep.py
+
+      - name: Quality gate
+        run: python gate.py
+
+      - name: Publish the model and its data to the Hub
+        run: python push_to_hub.py

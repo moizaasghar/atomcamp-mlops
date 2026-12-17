@@ -12,3 +12,6 @@ C: 1.0
 
 # Hyperparameter tuning: sweep.py tries each of these values of C and keeps the best one
 C_to_try: [0.01, 0.1, 1.0, 10.0]
+
+# Quality gate: gate.py refuses to publish a model below this validation accuracy
+min_val_accuracy: 0.73

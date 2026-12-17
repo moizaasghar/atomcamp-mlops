@@ -1,0 +1,8 @@
+# What Vercel installs to run the API. Regenerate the lock with:
+#   uv pip compile app/requirements.in --universal --python-version 3.12 -o app/requirements.txt
+# scikit-learn must be the same version that trained the model.
+fastapi==0.168.1
+joblib==1.6.0
+numpy==2.5.5
+pyyaml==6.0.5
+scikit-learn==1.10.0
