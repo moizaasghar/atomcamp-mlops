@@ -589,7 +589,6 @@ states no licence; use your copy for learning.
 | `git status` shows the notebook as changed | VS Code saved its outputs: `git restore notebooks/sentiment_baseline.ipynb` |
 | A file you deleted comes back | it is still open in VS Code, which saved it again: close its tab and choose **Don't Save** |
 | The API fails to start: `HTTP Error 401` or `404` | `app/release.yaml` names a model or version that does not exist on the Hub |
-| A red pipeline run right after the first push to a new repository | GitHub can run the pipeline once for a first push. It stops at the quality gate, or at "Publish" when there is no `HF_TOKEN` secret yet. Nothing is published |
 | The pipeline fails at "Publish": 401 | add the `HF_TOKEN` secret (Step 8), with a **write** token |
 | The pipeline did not start | it runs only when `params.yaml`, `train.py` or `sweep.py` change; or use **Actions → Run workflow** |
 | Vercel shows the old version | wait a minute after the push, or check the **Deployments** tab for a failed build |
