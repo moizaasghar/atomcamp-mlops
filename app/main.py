@@ -46,11 +46,20 @@ class Review(BaseModel):
 
 @app.post("/predict")
 def predict(body: Review):
-    """Is this movie review positive or negative?"""
+    """Is this movie review positive, negative, or neutral (the model is not sure either way)?"""
     positive = float(model.predict_proba([body.review])[0][1])  # the model's probability that the review is positive
+    confidence = max(positive, 1 - positive)  # how sure the model is of its answer: from 0.5 to 1
+
+    if confidence < release["neutral_below"]:
+        sentiment = "neutral"
+    elif positive >= 0.5:
+        sentiment = "positive"
+    else:
+        sentiment = "negative"
+
     return {
         "review": body.review,
-        "sentiment": "positive" if positive >= 0.5 else "negative",
-        "confidence": round(max(positive, 1 - positive), 3),
+        "sentiment": sentiment,
+        "confidence": round(confidence, 3),
         "model_version": release["model_version"],
     }

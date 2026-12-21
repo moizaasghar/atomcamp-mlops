@@ -37,8 +37,13 @@
       const answer = await response.json();
 
       const result = document.getElementById("result");
-      result.textContent = answer.sentiment + " (" + Math.round(answer.confidence * 100) + "% sure)";
-      result.style.color = answer.sentiment === "positive" ? "green" : "crimson";
+      if (answer.sentiment === "neutral") {
+        result.textContent = "neutral (not sure either way)";
+      } else {
+        result.textContent = answer.sentiment + " (" + Math.round(answer.confidence * 100) + "% sure)";
+      }
+      const colors = { positive: "green", negative: "crimson", neutral: "gray" };
+      result.style.color = colors[answer.sentiment];
     }
   </script>
 </body>

@@ -90,6 +90,7 @@ editing `app/release.yaml`.
 | Dataset | the examples: 10,662 movie reviews from Rotten Tomatoes, half positive and half negative |
 | Train, validation, test | three separate parts of the dataset (8,530, 1,066 and 1,066 reviews). The model learns from **train**. We compare settings on **validation**. **Test** is the final, honest score, used only at the end |
 | Accuracy | the share of reviews the model gets right: 0.75 means 75% |
+| Confidence | how sure the model is of one answer: from 0.5 (a coin toss) to 1 (certain) |
 | TF-IDF | turns each review into numbers: which words (and pairs of words) it contains, with less weight for words that are everywhere, like "the" |
 | Logistic regression | a simple model that gives each word a weight (up for positive words, down for negative ones) and adds them up |
 | `C` | a setting of logistic regression: how strongly the model trusts the training data. A small `C` makes a cautious, simple model, which can **underfit** (miss real patterns). A large `C` follows the training data closely, which can **overfit** (learn noise). scikit-learn 1.10 calls `1/C` "alpha"; `train.py` converts it |
@@ -134,7 +135,7 @@ atomcamp-mlops/
 ├── app/
 │   ├── main.py                          the API
 │   ├── index.html                       the web page
-│   ├── release.yaml                     which model version is in production
+│   ├── release.yaml                     which model version is in production, and when to answer neutral
 │   ├── requirements.in, requirements.txt    the packages the API needs (what Vercel installs)
 │   └── .python-version                  the Python version Vercel uses (3.12)
 ├── requirements.in, requirements.txt    the packages this project needs, and their exact versions
@@ -221,14 +222,14 @@ Everything Vercel needs to run the API, and nothing for training. (In Vercel, th
 `app`.)
 
 - `release.yaml`: the model repository, and the version in production. A release or a rollback is a change to
-  this file.
+  this file. `neutral_below` sets when the API answers "neutral" (see Step 5).
 - `main.py`: when it starts, it downloads that model version from the Hub, once. Then it answers:
 
   | Address | What it returns |
   |---|---|
   | `/` | the web page (`index.html`) |
   | `/version` | which model version is in production |
-  | `/predict` (POST) | send `{"review": "..."}`; get back positive or negative, how sure the model is, and which model version answered |
+  | `/predict` (POST) | send `{"review": "..."}`; get back positive, negative or neutral, how sure the model is, and which model version answered |
   | `/docs` | a page to try the API (FastAPI makes it) |
 
 - `index.html`: the web page. It asks `/version` which model is live, and sends your review to `/predict` when
@@ -428,6 +429,7 @@ Put your username and the version to serve in `app/release.yaml`:
 ```yaml
 model_repo: <your-username>/sentiment-model
 model_version: v2
+neutral_below: 0.6
 ```
 
 Run it on your own computer:
@@ -439,6 +441,13 @@ uvicorn main:app --reload
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000): the web page says "Model version: v2". Type a review and
 click **Classify**: "A warm, funny and moving film." gives **positive (93% sure)**.
+
+**Neutral.** The model only learned positive and negative, so it always picks one. When it is less sure than
+`neutral_below` (0.6), the API answers **neutral** instead: "An average film, some good parts and some bad
+parts." gives **neutral (not sure either way)** (the model was only 53% sure it is negative). It is a rule in
+the API, not something the model learned: "not good not bad" still comes out negative (75% sure). Raise
+`neutral_below` and more reviews become neutral; with 0.6, about a third of the test reviews would. Changing it
+needs no new model: edit `app/release.yaml` and push.
 
 The page calls the API, which you can also call yourself:
 
