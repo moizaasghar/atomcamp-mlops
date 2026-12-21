@@ -49,7 +49,7 @@ def train(params, data):
 
 def record_in_trackio(params, metrics):
     """Record one run (its settings and results) in Trackio, so every experiment is kept."""
-    trackio.init(project="atomcamp-mlops", name=f"C={params['C']}", config=params)
+    trackio.init(project="atomcamp-mlops-sweep", name=f"C={params['C']}", config=params)
     trackio.log(metrics)
     trackio.finish()
 

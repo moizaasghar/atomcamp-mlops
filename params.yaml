@@ -1,4 +1,4 @@
-# Settings for train.py. Change a value, run train.py again, and Trackio keeps both runs.
+# Settings for train.py, sweep.py and gate.py. Change a value, run again, and Trackio keeps every run.
 
 # The data: which dataset, and exactly which version of it
 dataset: cornell-movie-review-data/rotten_tomatoes
