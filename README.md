@@ -1,8 +1,8 @@
 # atomcamp MLOps
 
 We train a small model that reads a movie review and says whether it is positive or negative. Session 1
-makes it **reproducible**: anyone can rebuild exactly the same model, at any time. Session 2 **automates**
-it: GitHub trains and checks every new model, and an API serves the version you release.
+makes it **reproducible**: every model is published with the exact data and settings it was trained on.
+Session 2 **automates** it: GitHub trains and checks every new model, and an API serves the version you release.
 
 The model is simple on purpose (it trains in a few seconds). The course is about everything around it.
 
@@ -14,17 +14,16 @@ The model is simple on purpose (it trains in a few seconds). The course is about
 | 2 | Try several settings, record every run, keep the best | `sweep.py`, Trackio |
 | 3 | Publish the model **and the data it was trained on**, as linked versions (v1, v2, …) | `push_to_hub.py` |
 | 4 | Train on more data and publish v2 | `push_to_hub.py` |
-| 5 | Rebuild any model version and get exactly the same result | `reproduce.py` |
 
 **Session 2: a pipeline, an API, release and roll back**
 
 | Step | Idea | Files |
 |---|---|---|
-| 6 | Serve one model version as an API | `app/main.py`, `app/release.yaml` |
-| 7 | Put the API on the internet | Vercel |
-| 8 | A quality gate: publish a model only if it is good enough | `gate.py` |
-| 9 | A pipeline: GitHub trains, checks and publishes every change for you | `.github/workflows/pipeline.yml` |
-| 10 | Release a new version, and roll back | `app/release.yaml` |
+| 5 | Serve one model version as an API, with a web page | `app/main.py`, `app/index.html`, `app/release.yaml` |
+| 6 | Put the API on the internet | Vercel |
+| 7 | A quality gate: publish a model only if it is good enough | `gate.py` |
+| 8 | A pipeline: GitHub trains, checks and publishes every change for you | `.github/workflows/pipeline.yml` |
+| 9 | Release a new version, and roll back | `app/release.yaml` |
 
 ## Setup (once)
 
@@ -162,32 +161,14 @@ and its accuracy:
 With twice the data, model v2 is better (test accuracy up by 4.8 points), and the sweep chose a different `C`.
 Because every model records its data and its settings, you can see exactly what changed.
 
-## Step 5: rebuild a model from its version
+**A model is reproducible when you keep:** the code (git), the settings (`params.yaml`, saved with each model),
+the exact data (a data version), and the package versions (`requirements.txt`).
 
-`params.yaml` now says `1.0`. Can we still get model `v1` back?
+## Step 5: serve one model version as an API
 
-```bash
-python reproduce.py v1
-```
-
-```
-Rebuilding model v1 on data v1 (4265 training reviews) with C=10.0
-Published: {'train_reviews': 4265, 'val_accuracy': 0.7364, 'test_accuracy': 0.7373}
-Rebuilt:   {'train_reviews': 4265, 'val_accuracy': 0.7364, 'test_accuracy': 0.7373}
-Same result: model v1 is reproducible.
-```
-
-It downloads data v1 and model v1's settings from the Hub (not what `params.yaml` says today), trains again,
-and compares the results.
-
-**A model is reproducible when you keep:** the code (git), the settings (`params.yaml`), the exact data (a data
-version), and the package versions (`requirements.txt`).
-
-## Step 6: serve one model version as an API
-
-`app/main.py` is a small [FastAPI](https://fastapi.tiangolo.com) app. When it starts, it downloads the model
-version named in `app/release.yaml` from the Hub, then answers requests with it. Put your username and the
-version to serve in `app/release.yaml`:
+`app/main.py` is a small [FastAPI](https://fastapi.tiangolo.com) app with a web page (`app/index.html`). When it
+starts, it downloads the model version named in `app/release.yaml` from the Hub, then answers requests with it.
+Put your username and the version to serve in `app/release.yaml`:
 
 ```yaml
 model_repo: <your-username>/sentiment-model
@@ -201,16 +182,20 @@ cd app
 uvicorn main:app --reload
 ```
 
-Open [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs) and try `/predict`, or open
-[http://127.0.0.1:8000/predict?review=A warm, funny and moving film.](http://127.0.0.1:8000/predict?review=A%20warm,%20funny%20and%20moving%20film.):
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000): the web page says "Model version: v2". Type a review and
+click **Classify**: "A warm, funny and moving film." gives **positive (93% sure)**.
 
-```
-{"review": "A warm, funny and moving film.", "sentiment": "positive", "confidence": 0.93, "model_version": "v2"}
-```
+The page calls the API, which you can also call yourself:
+
+| Address | Answer |
+|---|---|
+| `/version` | `{"model": "<your-username>/sentiment-model", "version": "v2"}` |
+| `/predict?review=A warm, funny and moving film.` | `{"review": "...", "sentiment": "positive", "confidence": 0.93, "model_version": "v2"}` |
+| `/docs` | a page to try the API |
 
 Press Ctrl+C to stop it, then `cd ..` back to the project folder.
 
-## Step 7: put the API on the internet (Vercel)
+## Step 6: put the API on the internet (Vercel)
 
 First put your copy of this project on GitHub: create an **empty** repository on github.com (no README, no
 licence), then:
@@ -228,10 +213,10 @@ Then:
 2. **Add New → Project**, and import your repository.
 3. Set **Root Directory** to `app`, then click **Deploy**.
 
-Vercel gives you an address like `https://<your-project>.vercel.app`. Open it: it says which version it serves.
-`/docs` and `/predict` work as on your computer. From now on, every push to GitHub updates it.
+Vercel gives you an address like `https://<your-project>.vercel.app`. Open it: the same web page, now on the
+internet. `/version`, `/predict` and `/docs` work as on your computer. From now on, every push to GitHub updates it.
 
-## Step 8: a quality gate
+## Step 7: a quality gate
 
 Before a model is published, `gate.py` checks that it is good enough: at least `min_val_accuracy` (in
 `params.yaml`), and better than the model in production (named in `app/release.yaml`).
@@ -250,7 +235,7 @@ FAILED: not better than the model in production. Not publishing.
 
 The same settings give the same model as v2, so there is nothing to publish.
 
-## Step 9: a pipeline on GitHub
+## Step 8: a pipeline on GitHub
 
 `.github/workflows/pipeline.yml` tells GitHub to do Session 1's steps for you, on GitHub's computers, every
 time you push a change to the settings or the training code: install the packages, `sweep.py`, `gate.py`, and
@@ -277,7 +262,7 @@ Watch it in your repository's **Actions** tab. The sweep finds `C=2.0` (val accu
 Now push a bad setting, `C_to_try: [0.01]`. The sweep's best is 0.7083, the gate fails ("below the minimum"),
 the run turns red, and nothing is published. Production is not touched.
 
-## Step 10: release and roll back
+## Step 9: release and roll back
 
 The pipeline publishes models; it does not put them in production. You decide that, in `app/release.yaml`.
 
@@ -288,7 +273,8 @@ git commit -am "Release model v3"
 git push
 ```
 
-Vercel deploys the change in about a minute, and the API's address now says `v3`.
+Vercel deploys the change in about a minute. The web page now says "Model version: v3", and the same review
+gives **positive (97% sure)**.
 
 **Roll back:** v3 has a problem? Undo the last commit and push:
 
@@ -297,7 +283,8 @@ git revert HEAD --no-edit
 git push
 ```
 
-A minute later the API serves v2 again. The git history of `app/release.yaml` is the list of every release.
+A minute later the page says v2 (93% sure) again. The git history of `app/release.yaml` is the list of every
+release.
 
 ## Files
 
@@ -307,10 +294,10 @@ params.yaml                          the settings: data, C, the values of C to t
 train.py                             trains once, scores, saves to model/, records the run in Trackio
 sweep.py                             trains with each value of C and keeps the best one
 push_to_hub.py                       publishes the model and its data to the Hub as the next version
-reproduce.py                         rebuilds a model version from its data and settings, checks the result
 gate.py                              the quality gate: is the new model good enough to publish?
 .github/workflows/pipeline.yml       the pipeline: train, gate and publish on GitHub, on every push
 app/main.py                          the API
+app/index.html                       the web page
 app/release.yaml                     which model version is in production
 app/requirements.txt                 what Vercel installs to run the API
 requirements.txt                     the exact version of every package
@@ -327,7 +314,7 @@ Everything here works on free accounts.
   month; one pipeline run takes a few minutes.
 - **Vercel Hobby:** free for personal, non-commercial projects. It cannot deploy a *private* repository owned by
   a GitHub organization (a repository in your personal account is fine). Its one-click "Instant Rollback" only
-  goes back to the previous deployment (Pro: any deployment); rolling back with git, as in Step 10, works on
+  goes back to the previous deployment (Pro: any deployment); rolling back with git, as in Step 9, works on
   every plan.
 
 The original dataset ([cornell-movie-review-data/rotten_tomatoes](https://huggingface.co/datasets/cornell-movie-review-data/rotten_tomatoes))
@@ -345,6 +332,6 @@ states no licence; use your copy for learning.
 | `push_to_hub.py`: `model/params.yaml` not found | run `python sweep.py` (or `python train.py`) first |
 | `git status` shows the notebook as changed | VS Code saved its outputs: `git restore notebooks/sentiment_baseline.ipynb` |
 | The API fails to start: `HTTP Error 401` or `404` | `app/release.yaml` names a model or version that does not exist on the Hub |
-| The pipeline fails at "Publish": 401 | add the `HF_TOKEN` secret (Step 9), with a **write** token |
+| The pipeline fails at "Publish": 401 | add the `HF_TOKEN` secret (Step 8), with a **write** token |
 | The pipeline did not start | it runs only when `params.yaml`, `train.py` or `sweep.py` change; or use **Actions → Run workflow** |
 | Vercel shows the old version | wait a minute after the push, or check the **Deployments** tab for a failed build |

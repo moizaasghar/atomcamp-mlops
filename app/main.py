@@ -2,7 +2,7 @@
 
 Run it on your own computer (from the app folder):
     uvicorn main:app --reload
-Then open http://127.0.0.1:8000/docs
+Then open http://127.0.0.1:8000 (the web page) or http://127.0.0.1:8000/docs (the API)
 """
 
 import io
@@ -12,6 +12,7 @@ from urllib.request import urlopen
 import joblib
 import yaml
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
 
 # Which model is in production
 with open(Path(__file__).parent / "release.yaml") as f:
@@ -25,7 +26,13 @@ app = FastAPI(title="Movie review sentiment")
 
 
 @app.get("/")
-def home():
+def page():
+    """The web page (index.html)."""
+    return FileResponse(Path(__file__).parent / "index.html")
+
+
+@app.get("/version")
+def version():
     """Which model version is in production."""
     return {"model": release["model_repo"], "version": release["model_version"]}
 

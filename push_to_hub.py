@@ -49,8 +49,6 @@ Says whether a movie review is positive or negative (TF-IDF + logistic regressio
 | C | {params['C']} |
 | Validation accuracy | {metrics['val_accuracy']} |
 | Test accuracy | {metrics['test_accuracy']} |
-
-Rebuild this exact model: `python reproduce.py {version}`
 """
 with open("model/README.md", "w") as f:
     f.write(card)

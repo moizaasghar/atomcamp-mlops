@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Movie review sentiment</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1rem; }
+    textarea { width: 100%; height: 6rem; font: inherit; padding: .5rem; box-sizing: border-box; }
+    button { margin-top: .5rem; padding: .5rem 1.25rem; font: inherit; cursor: pointer; }
+    #version { color: gray; }
+    #result { font-size: 1.5rem; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Movie review sentiment</h1>
+  <p id="version">Model version: …</p>
+
+  <textarea id="review">A warm, funny and moving film.</textarea>
+  <button onclick="classify()">Classify</button>
+  <p id="result"></p>
+
+  <script>
+    // Ask the API which model version is in production
+    fetch("/version")
+      .then(response => response.json())
+      .then(info => document.getElementById("version").textContent = "Model version: " + info.version);
+
+    // Send the review to the API and show its answer
+    async function classify() {
+      const review = document.getElementById("review").value;
+      const response = await fetch("/predict?review=" + encodeURIComponent(review));
+      const answer = await response.json();
+
+      const result = document.getElementById("result");
+      result.textContent = answer.sentiment + " (" + Math.round(answer.confidence * 100) + "% sure)";
+      result.style.color = answer.sentiment === "positive" ? "green" : "crimson";
+    }
+  </script>
+</body>
+</html>
