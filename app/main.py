@@ -26,13 +26,13 @@ model = joblib.load(io.BytesIO(urlopen(url).read()))
 app = FastAPI(title="Movie review sentiment")
 
 
-@app.get("/")
+@app.get("/") # 127.0.0.1:8000/
 def page():
     """The web page (index.html)."""
     return FileResponse(Path(__file__).parent / "index.html")
 
 
-@app.get("/version")
+@app.get("/version") # http://127.0.0.1:8000/version
 def version():
     """Which model version is in production."""
     return {"model": release["model_repo"], "version": release["model_version"]}

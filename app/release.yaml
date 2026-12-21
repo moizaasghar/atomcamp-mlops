@@ -1,7 +1,7 @@
 # The model in production: the API serves this version.
 # To release another version, or to roll back to an older one, change model_version and push to GitHub.
 model_repo: moizasghar/sentiment-model
-model_version: v2
+model_version: v4
 
 # When the model is less sure than this, the API answers "neutral" (0.5 = a coin toss, 1.0 = certain)
 neutral_below: 0.6
