@@ -13,6 +13,7 @@ import joblib
 import yaml
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
+from pydantic import BaseModel
 
 # Which model is in production
 with open(Path(__file__).parent / "release.yaml") as f:
@@ -37,12 +38,18 @@ def version():
     return {"model": release["model_repo"], "version": release["model_version"]}
 
 
-@app.get("/predict")
-def predict(review: str):
+class Review(BaseModel):
+    """What /predict receives: {"review": "..."}"""
+
+    review: str
+
+
+@app.post("/predict")
+def predict(body: Review):
     """Is this movie review positive or negative?"""
-    positive = float(model.predict_proba([review])[0][1])  # the model's probability that the review is positive
+    positive = float(model.predict_proba([body.review])[0][1])  # the model's probability that the review is positive
     return {
-        "review": review,
+        "review": body.review,
         "sentiment": "positive" if positive >= 0.5 else "negative",
         "confidence": round(max(positive, 1 - positive), 3),
         "model_version": release["model_version"],

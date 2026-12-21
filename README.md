@@ -111,6 +111,7 @@ editing `app/release.yaml`.
 | Secret, token | a password for programs. The `HF_TOKEN` secret lets GitHub publish to your Hub account; GitHub keeps it hidden |
 | API | a way for programs to use the model over the internet: send a review to an address, get the answer back |
 | Endpoint | one address of the API, like `/predict` |
+| GET, POST | two kinds of request. GET asks for something, and everything it sends is in the address (`/version`). POST sends data in the body of the request, here as JSON (`/predict`) |
 | FastAPI, uvicorn | FastAPI is the Python library the API is written with. uvicorn runs it on your computer |
 | Deploy | put a new version of an app on a server, so people can use it. Here: Vercel, on every push to GitHub |
 | Production | the version that real users get |
@@ -227,7 +228,7 @@ Everything Vercel needs to run the API, and nothing for training. (In Vercel, th
   |---|---|
   | `/` | the web page (`index.html`) |
   | `/version` | which model version is in production |
-  | `/predict?review=...` | positive or negative, how sure the model is, and which model version answered |
+  | `/predict` (POST) | send `{"review": "..."}`; get back positive or negative, how sure the model is, and which model version answered |
   | `/docs` | a page to try the API (FastAPI makes it) |
 
 - `index.html`: the web page. It asks `/version` which model is live, and sends your review to `/predict` when
@@ -441,16 +442,19 @@ click **Classify**: "A warm, funny and moving film." gives **positive (93% sure)
 
 The page calls the API, which you can also call yourself:
 
-| Address | Answer |
-|---|---|
-| `/version` | `{"model": "<your-username>/sentiment-model", "version": "v2"}` |
-| `/predict?review=A warm, funny and moving film.` | `{"review": "...", "sentiment": "positive", "confidence": 0.93, "model_version": "v2"}` |
-| `/docs` | a page to try the API |
+| Address | Method | You send | Answer |
+|---|---|---|---|
+| `/version` | GET | nothing | `{"model": "<your-username>/sentiment-model", "version": "v2"}` |
+| `/predict` | POST | `{"review": "A warm, funny and moving film."}` | `{"review": "...", "sentiment": "positive", "confidence": 0.93, "model_version": "v2"}` |
+| `/docs` | GET | nothing | a page to try the API: open **POST /predict**, click **Try it out**, edit the review, click **Execute** |
 
-**Watch the calls.** Each click on **Classify** adds a line like `GET /predict?review=... 200 OK` in the
-terminal. In the browser, press **F12**, open **Network**, choose **Fetch/XHR**, and click **Classify**: click
-the `predict?review=...` row to see the address the page called (**Headers**) and the API's answer
-(**Response**).
+`/version` uses **GET**: you only ask for something, so it fits in the address. `/predict` uses **POST**: the
+review travels in the body of the request, as JSON, not in the address. Long reviews fit, and what people type
+does not end up in server logs or browser history. This is how prediction APIs are usually built.
+
+**Watch the calls.** Each click on **Classify** adds a line like `POST /predict 200 OK` in the terminal. In the
+browser, press **F12**, open **Network**, choose **Fetch/XHR**, and click **Classify**. Click the `predict` row:
+**Payload** shows the JSON the page sent, and **Response** shows the API's answer.
 
 Press Ctrl+C to stop it, then `cd ..` back to the project folder.
 

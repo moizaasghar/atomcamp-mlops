@@ -29,7 +29,11 @@
     // Send the review to the API and show its answer
     async function classify() {
       const review = document.getElementById("review").value;
-      const response = await fetch("/predict?review=" + encodeURIComponent(review));
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ review: review }),
+      });
       const answer = await response.json();
 
       const result = document.getElementById("result");
