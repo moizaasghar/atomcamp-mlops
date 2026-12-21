@@ -5,7 +5,7 @@ dataset: cornell-movie-review-data/rotten_tomatoes
 data_version: aa13bc287fa6fcab6daf52f0dfb9994269ffea28   # a fixed version (commit) of the dataset
 
 # How much of the training data to use: 0.5 = half (4,265 reviews), 1.0 = all (8,530 reviews)
-train_fraction: 0.5
+train_fraction: 1.0
 
 # The model: C sets how strongly the model trusts the training data
 C: 1.0
